@@ -4,11 +4,11 @@
 Its colours come from the DevSmithLabs logo: green and silver on black.
 Run it again after changing anything here:
 
-    python3 profile/make-banner.py path/to/JetBrainsMono[wght].ttf
+    python3 profile/make-banner.py path/to/GeistMono[wght].ttf path/to/Geist[wght].ttf
 
-The font is JetBrains Mono (SIL Open Font License), from Google Fonts.
-It needs fontTools. The letters are saved as shapes, because GitHub does not
-load fonts inside README images.
+The fonts are Geist and Geist Mono (SIL Open Font License), from Google Fonts.
+It needs fontTools and Pillow. The letters are saved as shapes, because GitHub
+does not load fonts inside README images.
 """
 
 import math
@@ -20,9 +20,10 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
+from PIL import ImageFont
 
 HERE = Path(__file__).parent
-FONT = sys.argv[1]
+MONO, SANS = sys.argv[1], sys.argv[2]
 
 BLACK = "#0B0C0B"
 GREEN, GREEN_MID, GREEN_DEEP = "#3BDF1A", "#13B318", "#0A8C0D"
@@ -33,8 +34,8 @@ LOOP = 10  # seconds for one full round of the animation
 
 
 @cache
-def face(weight):
-    font = TTFont(FONT)
+def face(weight, path=MONO):
+    font = TTFont(path)
     instantiateVariableFont(font, {"wght": weight}, inplace=True)
     return font
 
@@ -60,6 +61,22 @@ def shape(words, size, weight, x, baseline):
 
 def text(words, size, weight, x, baseline, fill, extra=""):
     return f'<path fill="{fill}" d="{shape(words, size, weight, x, baseline)}"{extra}/>'
+
+
+def sans(words, size, weight, x, baseline, fill, tracking=0.0):
+    """Words in Geist, spaced with its own kerning. Returns the path and where it ends."""
+    font = face(weight, SANS)
+    glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
+    scale = size / font["head"].unitsPerEm
+    layout = ImageFont.truetype(SANS, 1000)
+    layout.set_variation_by_axes([weight])
+    pen = SVGPathPen(glyphs)
+    step = tracking * size
+    for i, letter in enumerate(words):
+        at = x + layout.getlength(words[:i]) * size / 1000 + i * step
+        glyphs[cmap[ord(letter)]].draw(TransformPen(pen, (scale, 0, 0, -scale, at, baseline)))
+    end = x + layout.getlength(words) * size / 1000 + len(words) * step
+    return f'<path fill="{fill}" d="{pen.getCommands()}"/>', end
 
 
 css = []
@@ -281,18 +298,16 @@ grid = "".join(
 )
 
 # ---- The words ----
-left, size, line = 72, 86, 96
+left, size, line = 70, 96, 102
 headline = ""
-words = ["Forged", "Tested", "Open"]
-for i, word in enumerate(words):
+for i, word in enumerate(["Forged", "Tested", "Open"]):
     baseline = 118 + i * line
-    headline += text(word, size, 800, left, baseline, GREEN)
-    # Monospaced full stops sit in a whole letter's width; pull this one in.
-    headline += text(".", size, 800, left + (len(word) - 0.22) * advance(size, 800), baseline, SILVER)
+    path, end = sans(word, size, 700, left, baseline, GREEN, tracking=-0.02)
+    dot, end = sans(".", size, 700, end, baseline, SILVER, tracking=-0.02)
+    headline += path + dot
 # A cursor after the last word, as if it was just typed.
-cursor_x = left + (len(words[-1]) + 1.05) * advance(size, 800)
 headline += (
-    f'<rect x="{cursor_x:.1f}" y="{118 + 2 * line - 62}" width="{advance(size, 800) * 0.62:.1f}" height="64" '
+    f'<rect x="{end + 14:.1f}" y="{baseline - 70}" width="34" height="70" '
     f'fill="{GREEN}"{anim("blink", 1.1, "step-end")}/>'
 )
 sub = text("// DevSmithLabs makes small, careful tools for developers.", 17, 400, left, 376, SILVER)

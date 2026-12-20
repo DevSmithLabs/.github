@@ -11,7 +11,3 @@
 - **Want to help build it?** Start with the [contributing guide](https://github.com/DevSmithLabs/putback/blob/main/CONTRIBUTING.md).
 
 Please report security problems privately, as the [security policy](https://github.com/DevSmithLabs/putback/blob/main/SECURITY.md) explains, and not in a public issue.
-
----
-
-Everyone who takes part follows our [Code of Conduct](https://github.com/DevSmithLabs/putback/blob/main/CODE_OF_CONDUCT.md). DevSmithLabs is [mannietech15](https://github.com/mannietech15) and [Genius-mu](https://github.com/Genius-mu).
