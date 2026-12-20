@@ -137,6 +137,8 @@ def code_lines():
 def breaks_and_returns():
     """A block that splits and comes back together, like putback."""
     h = T / 2
+    # One whole block covers the seams between the pieces while they are joined.
+    keyframes("whole", "0%,40%{opacity:1}40.1%,71.9%{opacity:0}72%,100%{opacity:1}")
     out = []
     for i, (dx, dy) in enumerate([(-1, -1), (1, -1), (-1, 1), (1, 1)]):
         name = f"split{i}"
@@ -148,6 +150,7 @@ def breaks_and_returns():
             f'<rect x="{(dx + 1) / 2 * h}" y="{(dy + 1) / 2 * h}" width="{h + 0.4}" height="{h + 0.4}" fill="{SILVER}" '
             f'style="animation:{name} {LOOP}s cubic-bezier(.6,0,.2,1) infinite"/>'
         )
+    out.append(f'<rect width="{T}" height="{T}" fill="{SILVER}" style="animation:whole {LOOP}s step-end infinite"/>')
     return "".join(out)
 
 
